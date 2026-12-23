@@ -183,11 +183,14 @@ function add(files){
     items.unshift(x);
     const fail=()=>say("Не удалось сохранить файл: после закрытия страницы он пропадёт.");
     if(!db){fail();continue}
-    try{
-      const t=db.transaction("m","readwrite"),r=t.objectStore("m").add({blob,game:x.game});
+    blob.arrayBuffer().then(buf=>{
+      const copy=new Blob([buf],{type:blob.type});
+      const t=db.transaction("m","readwrite"),r=t.objectStore("m").add({blob:copy,game:x.game,fav:x.fav,note:x.note});
       r.onsuccess=()=>x.id=r.result;
+      t.oncomplete=()=>say("Сохранено.");
       t.onabort=fail;
-    }catch(e){fail()}
+    }).catch(fail);
+    navigator.storage?.persist?.().catch(()=>{});
   }
   render();
 }
